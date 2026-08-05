@@ -2,3 +2,5 @@
 *.png
 *.ini
 .Rproj.user
+*.RData
+*.Rhistory
