@@ -1,3 +1,4 @@
 *.rds
 *.png
 *.ini
+.Rproj.user

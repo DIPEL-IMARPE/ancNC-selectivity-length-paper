@@ -12,14 +12,14 @@ library(trend)  ; library(strucchange)
 library(writexl)
 
 # Directory -----------------------------------------------------------------
-cin            <- "Articulo/cin/"
-cout           <- "Articulo/cout/"
-file_par       <- "R4_pars_selec_anc_temporada_logistic_CE.xlsx"
+cin_int        <- "output/data/"
+cout_data      <- "output/data/"
+file_par       <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 file_break_L50 <- "resultados_changepoints_L50.xlsx"
 file_break_SR  <- "resultados_changepoints_SR.xlsx"
 
 # Datos base ----------------------------------------------------------------
-datos <- read_excel(paste0(cin, file_par))
+datos <- read_excel(paste0(cin_int, file_par))
 datos <- datos[datos$fit_comment == "OK", ]
 datos <- datos[datos$Year >= 1996, ]
 datos$Year_graphic <- ifelse(datos$Temp == "I",
@@ -27,9 +27,10 @@ datos$Year_graphic <- ifelse(datos$Temp == "I",
                              datos$Year + 0.75)
 
 # Función principal ---------------------------------------------------------
-run_chow <- function(serie, year_graphic, file_break, cout, var_name, extra_years = NULL) {
+run_chow <- function(serie, year_graphic, file_break, cin_int, var_name, 
+                     extra_years = NULL) {
   
-  breaks   <- read_excel(file.path(cout, file_break))
+  breaks   <- read_excel(file.path(cin_int, file_break), sheet = "breakpoints")
   cp_years <- na.omit(breaks$cp_year)
   
   # Combina los del bcp con los extras sin duplicados
@@ -58,15 +59,15 @@ run_chow <- function(serie, year_graphic, file_break, cout, var_name, extra_year
 extras <- c(2008.75, 2016.75)
 
 chow_L50 <- run_chow(datos$L50, datos$Year_graphic, 
-                     file_break_L50, cout, "L50", extra_years = extras)
+                     file_break_L50, cin_int, "L50", extra_years = extras)
 chow_SR  <- run_chow(datos$SR,  datos$Year_graphic, 
-                     file_break_SR,  cout, "SR",  extra_years = extras)
+                     file_break_SR,  cin_int, "SR",  extra_years = extras)
 
 cat("\n--- Chow L50 ---\n"); print(chow_L50)
 cat("\n--- Chow SR  ---\n"); print(chow_SR)
 
 # Guardar -------------------------------------------------------------------
 write_xlsx(list(L50 = chow_L50, SR = chow_SR),
-           file.path(cout, "chow_resultados.xlsx"))
+           file.path(cout_data, "chow_resultados.xlsx"))
 
 message("Guardado: chow_resultados.xlsx")

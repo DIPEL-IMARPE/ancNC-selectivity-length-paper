@@ -14,15 +14,16 @@ library(ggplot2) ; library(tidyr) ; library(car)
 library(patchwork); library(tseries) ; library(readr)
 
 # directory ---------------------------------------------------------------
-cin         <- "Articulo/cin/"
-cout        <- "Articulo/cout/"
-file_par    <- "R4_pars_selec_anc_temporada_logistic_CE.xlsx"
+cin         <- "input/"
+cout_data   <- "output/data/"
+cout_fig    <- "output/figures/"
+file_par    <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 file_valor  <- "ICEN.txt"
 lags        <- 1:6
 
 # code --------------------------------------------------------------------
 
-datos <- read_excel(paste0(cin, file_par))
+datos <- read_excel(paste0(cout_data, file_par))
 datos <- datos[datos$fit_comment == "OK",]
 datos <- datos[datos$Year >= 1996,]
 
@@ -434,7 +435,7 @@ combined <- Cat_L50 | Cat_SR + plot_layout(heights = c(1, 1))
 combined
 
 fileName = paste("ICEN_L50_SR")
-dev.copy(png, filename = file.path(cout, paste0(fileName,".png")),
+dev.copy(png, filename = file.path(cout_fig, paste0(fileName,".png")),
          width = 2700, height = 1800, res = 300)
 dev.off()
 

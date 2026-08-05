@@ -1,29 +1,26 @@
 #<><><><><><><><><><><><><><><><><><><><><><><><><><><><>#
 # Author: Andrea                                         #
-# Description: Codigo para estimar par L50 & SR (general)#
-# por tipo de flota                                      #
-# PENDING TASKS:                                         #
-#   - function (file1, file2, file3, global, sel)        #
+# Description: Codigo para estimar par L50 & SR por tipo #
+#               de flota                                 #
+#                                                        #
 #<><><><><><><><><><><><><><><><><><><><><><><><><><><><>#
 rm(list = ls()); gc(reset = T)
 
 # Dependencies ----------------------------------------------------------------
-library(readxl); library(nloptr); library(numDeriv)
-library(ggplot2); library(dplyr); library(cowplot)
-library(viridis); library(tidyr); library(stringr)
+library(readxl) ; library(nloptr); library(numDeriv)
+library(ggplot2); library(dplyr) ; library(cowplot)
+library(viridis); library(tidyr) ; library(stringr)
 library(writexl); library(patchwork)
 
 source("R/functions.R")
 # Directory -------------------------------------------------------------------
-cin         <- "Articulo/cin/"
-cout        <- "Articulo/cout/"
-file_sel    <- "Data_flota.xlsx"
-marks_s     <- seq(2, 20, 0.5)
-marks_c     <- seq(5, 20, 0.5)
+cin_int   <- "output/data/"
+cout_data <- "output/data/"
+cout_fig  <- "output/figures/"
+file_sel  <- "Data_flota.xlsx"
 
-dir.create("Articulo/cout/R5_nloptr", showWarnings = FALSE, recursive = TRUE)
-
-# -------------------------------------------------------------------------
+dir.create("output/figures/R5_nloptr", showWarnings = FALSE, 
+           recursive = TRUE)
 
 # Parametros iniciales --------------------------------------------------------
 paramIni     <- list(par1 = log(11.57), par2 = log(0.84))
@@ -32,7 +29,7 @@ upper_bounds <- c(par1 = log(16), par2 = log(4))
 set.seed(09062025)
 
 # Data ------------------------------------------------------------------------
-DataLong <- read_excel(file.path(cin, file_sel)) %>%
+DataLong <- read_excel(file.path(cin_int, file_sel)) %>%
   transmute(
     Survey,
     length           = SIZE,
@@ -337,10 +334,10 @@ for (cap in arte_list) {
   )
   
   saveRDS(opt_result,
-          file = paste0(cout, "/R5_nloptr_global/Result_", cap, ".rds"))
+          file = paste0(cout_fig, "/R5_nloptr/Result_", cap, ".rds"))
   
   p_conv <- plot_convergence(df_trace = opt_result$trace_data, name = cap)
-  ggsave(filename = paste0(cout, "/R5_nloptr_global/Convergence_", cap, ".png"),
+  ggsave(filename = paste0(cout_fig, "/R5_nloptr/Convergence_", cap, ".png"),
          plot = p_conv, width = 9 * 0.75, height = 6 * 0.75, bg = "#ffffff")
   
   metrics <- calculate_fit_metrics(
@@ -393,14 +390,14 @@ for (cap in arte_list) {
 print(out)
 
 filename <- "R5_pars_selec_anc_global"
-write_xlsx(out, file.path(cout, paste0(filename, ".xlsx")))
+write_xlsx(out, file.path(cout_data, paste0(filename, ".xlsx")))
 
 # gráfica -----------------------------------------------------------------
 
 file_par <- "R5_pars_selec_anc_global.xlsx"
 
 # leer parámetros estimados
-selectividad_params <- read_excel(file.path(cout, file_par))
+selectividad_params <- read_excel(file.path(cin_int, file_par))
 
 # grafica -----------------------------------------------------------------
 sim_all <- list()
@@ -475,109 +472,10 @@ combined
 
 # guardar
 ggsave(
-  file.path(cout, "Tipo_flota.png"),
+  file.path(cout_fig, "Comp_flota.png"),
   plot = combined,
   width = 17,
   height = 9,
   units = "cm",
   dpi = 300
 )
-
-# comparacion flota (2 vs 1)---------------------------------------------------
-
-CalcLogLikeLogistic_joint_reduced <- function(par, DataLong) {
-  
-  par_exp   <- exp(par)
-  epsilon   <- 1e-10
-  surveys   <- unique(DataLong$Survey)
-  total_NLL <- 0
-  
-  for (srv in surveys) {
-    
-    d <- DataLong %>% filter(Survey == srv)
-    
-    # misma selectividad para TODO
-    sel <- 1 / (1 + exp((par_exp[1] * log(3) / par_exp[2]) -
-                          (d$length * log(3) / par_exp[2])))
-    
-    for (cap in c("abundance_Acero", "abundance_Madera")) {
-      
-      if (sum(d[[cap]], na.rm = TRUE) == 0) next
-      
-      Pred  <- sel * d$abundance_boot
-      Probs <- (Pred + epsilon) / sum(Pred + epsilon)
-      
-      Catch  <- d[[cap]]
-      Nstand <- 1000 * floor(Catch) / floor(sum(Catch))
-      Nstand[Nstand < 0] <- 0
-      
-      nll_srv <- tryCatch(
-        -dmultinom(x = Nstand, prob = Probs, log = TRUE),
-        error = function(e) 1e6
-      )
-      
-      total_NLL <- total_NLL + nll_srv
-    }
-  }
-  
-  return(total_NLL)
-}
-
-trace_optimization_reduced <- function(paramIni, DataLong,
-                                       lower_bounds, upper_bounds) {
-  
-  eval_f <- function(x) {
-    CalcLogLikeLogistic_joint_reduced(
-      par = x,
-      DataLong = DataLong
-    )
-  }
-  
-  result <- nloptr(
-    x0 = unlist(paramIni),
-    eval_f = eval_f,
-    lb = lower_bounds,
-    ub = upper_bounds,
-    opts = list(
-      algorithm = "NLOPT_LN_SBPLX",
-      maxeval = 3000
-    )
-  )
-  
-  return(result)
-}
-
-opt_reduced <- trace_optimization_reduced(
-  paramIni     = paramIni,
-  DataLong     = DataLong,
-  lower_bounds = lower_bounds,
-  upper_bounds = upper_bounds
-)
-
-loglik_reduced <- -CalcLogLikeLogistic_joint_reduced(
-  par = opt_reduced$solution,
-  DataLong = DataLong
-)
-
-loglik_full <- sum(out$loglik)
-
-D <- 2 * (loglik_full - loglik_reduced)
-p_value <- 1 - pchisq(D, df = 2)
-
-diff_L50 <- diff(selectividad_params$L50)
-diff_SR  <- diff(selectividad_params$SR)
-
-diff_L50
-diff_SR
-
-L50_acero  <- selectividad_params$L50[selectividad_params$Arte == "abundance_Acero"]
-L50_madera <- selectividad_params$L50[selectividad_params$Arte == "abundance_Madera"]
-
-SR_acero  <- selectividad_params$SR[selectividad_params$Arte == "abundance_Acero"]
-SR_madera <- selectividad_params$SR[selectividad_params$Arte == "abundance_Madera"]
-
-perc_L50 <- 100 * (L50_acero - L50_madera) / L50_madera
-perc_SR  <- 100 * (SR_acero  - SR_madera)  / SR_madera
-
-selectividad_params %>%
-  select(Arte, L50, L50_Lower, L50_Upper, SR, SR_Lower, SR_Upper)

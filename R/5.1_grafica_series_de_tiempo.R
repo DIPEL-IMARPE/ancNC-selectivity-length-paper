@@ -1,11 +1,26 @@
-rm(list = ls()); gc(reset = TRUE)
-pacman::p_load(readxl,ggplot2,dplyr,tidyr,cowplot,grid)
+#<><><><><><><><><><><><><><><><><><><><><><><><><><><><>#
+# Author: Andrea                                         #  
+# Description: Codigo para plots de figuras:             #                                                        # 
+#              Serie de tiempo                           #
+# 2026/07/03                                              #
+#<><><><><><><><><><><><><><><><><><><><><><><><><><><><>#
+rm(list = ls()); gc(reset = T)
 
-# files -------------------------------------------------------
-cin    <- "cin/"
-cout   <- "cout/"
-file_par <- "R4_pars_selec_anc_temporada_logistic_CE.xlsx"
-datos <- read_excel(file.path(cin, file_par))
+# dependencias ------------------------------------------------------------
+library(readxl)  ;library(ggplot2)
+library(dplyr)   ;library(tidyr)
+library(cowplot) ;library(grid)
+
+# directory & files  ---------------------------------------------------------------
+cin_int  <- "output/data/"
+cout_fig <- "output/figures/"
+file_par <- "R4_pars_selec_anc_temporada_logistic.xlsx"
+
+# datos -----------------------------------------------------------------
+
+datos <- read_excel(paste0(cin_int, file_par))
+
+# Chequeo mínimo de columnas
 cols_req <- c("Year", "Temp", "L50", "SD_L50", "SR", "SD_SR", "fit_comment")
 missing_cols <- setdiff(cols_req, names(datos))
 
@@ -25,7 +40,8 @@ datos <- datos %>%
   )
 
 # rango de años y etiquetas de series -------------------------------------
-year_start_full  <- 1985
+
+year_start_full   <- 1985
 year_start_season <- 1996
 year_end          <- max(datos$Year, na.rm = TRUE)
 
@@ -37,6 +53,7 @@ year_full   <- seq(year_start_full, year_end, by = 1)
 year_season <- seq(year_start_season, year_end, by = 1)
 
 # series expandidas -------------------------------------------------------
+
 base_full <- expand_grid(
   Year = year_full,
   Temp = c("I", "II")
@@ -44,7 +61,7 @@ base_full <- expand_grid(
   mutate(Temp = factor(Temp, levels = c("I", "II"))) %>%
   left_join(
     datos %>%
-      select(
+      dplyr::select(
         Year, Temp, fit_comment,
         L50, L50_Lower, L50_Upper,
         SR, SR_Lower, SR_Upper
@@ -69,7 +86,7 @@ base_i <- expand_grid(
   left_join(
     datos %>%
       filter(Temp == "I") %>%
-      select(
+      dplyr::select(
         Year, Temp, fit_comment,
         L50, L50_Lower, L50_Upper,
         SR, SR_Lower, SR_Upper
@@ -94,7 +111,7 @@ base_ii <- expand_grid(
   left_join(
     datos %>%
       filter(Temp == "II") %>%
-      select(
+      dplyr::select(
         Year, Temp, fit_comment,
         L50, L50_Lower, L50_Upper,
         SR, SR_Lower, SR_Upper
@@ -113,6 +130,7 @@ base_ii <- expand_grid(
 
 
 # formato largo -----------------------------------------------------------
+
 to_long <- function(df) {
   
   bind_rows(
@@ -161,16 +179,17 @@ plot_df <- bind_rows(
   ) %>%
   arrange(parametro, serie, x_plot)
 
-plot_df[6, 7:12] <- plot_df[6, 7:12]  - 1
-write.csv(plot_df, "cout/plot_df.csv", row.names = FALSE)
 # colores -----------------------------------------------------------------
+
 series_cols <- c(
   "full"      = "gray20",
   "season_i"  = "red4",
   "season_ii" = "blue4"
 )
 
+
 # serie completa (lineas con NA) ------------------------------------------
+
 line_df <- plot_df %>%
   arrange(parametro, serie, x_plot) %>%
   group_by(parametro, serie) %>%
@@ -202,6 +221,7 @@ star_df <- plot_df %>%
   )
 
 # media por parámetro y serie ---------------------------------------------
+
 mean_df <- plot_df %>%
   filter(!is.na(valor_ok)) %>%
   group_by(parametro, serie, serie_type) %>%
@@ -211,6 +231,7 @@ mean_df <- plot_df %>%
   )
 
 # limites por parametro ---------------------------------------------------
+
 y_limits_df <- plot_df %>%
   group_by(parametro) %>%
   summarise(
@@ -227,28 +248,14 @@ y_limits_df <- plot_df %>%
 
 star_df <- star_df %>%
   left_join(
-    y_limits_df %>% select(parametro, y_star),
+    y_limits_df %>% 
+      dplyr::select(parametro, y_star),
     by = "parametro"
   )
 
-stats_df <- plot_df %>%
-  filter(!is.na(valor_ok)) %>%
-  group_by(parametro, serie, serie_type) %>%
-  summarise(
-    mean_val = mean(valor_ok, na.rm = TRUE),
-    sd_val   = sd(valor_ok, na.rm = TRUE),
-    cv_val   = sd_val / mean_val,
-    .groups  = "drop"
-  ) %>%
-  mutate(
-    stat_lab = paste0(
-      "\u03bc = ", round(mean_val, 2), "\n",
-      "CV = ", round(cv_val, 2)
-    )
-  )
-
 # tema --------------------------------------------------------------------
-theme_q1 <- theme_bw(base_size = 12) +
+
+theme_q1 <- theme_bw(base_size = 10.5) +
   theme(
     panel.border = element_rect(color = "black", fill = NA, linewidth = 0.45),
     
@@ -258,24 +265,34 @@ theme_q1 <- theme_bw(base_size = 12) +
     axis.text = element_text(color = "black", size = 8.5),
     axis.title = element_text(color = "black", size = 9.5),
     axis.ticks = element_line(color = "black", linewidth = 0.35),
-    axis.ticks.length = unit(0.10, "cm"),
+    axis.ticks.length = unit(0.12, "cm"),
     
-    plot.title = element_blank(),
-    plot.tag = element_blank(),
+    plot.title = element_text(
+      hjust = 0.5,
+      face = "plain",
+      size = 11,
+      color = "black",
+      margin = margin(b = 4)
+    ),
+    
+    plot.tag = element_text(
+      face = "bold",
+      size = 10,
+      color = "black"
+    ),
+    plot.tag.position = c(0.02, 0.98),
     
     legend.position = "none",
-    
-    # clave para reducir separación entre paneles
-    plot.margin = margin(-2, -2, -2, -2, unit = "pt")
+    plot.margin = margin(4, 5, 4, 5)
   )
 
 # funcion para panel individual -------------------------------------------
+
 make_panel <- function(param_name,
                        serie_name,
                        title_lab,
                        tag_lab,
                        y_lab,
-                       breaksy,
                        show_y = TRUE,
                        show_x = TRUE,
                        x_break_by = 5) {
@@ -293,9 +310,6 @@ make_panel <- function(param_name,
     filter(parametro == param_name, serie == serie_name)
   
   mean_p <- mean_df %>%
-    filter(parametro == param_name, serie == serie_name)
-  
-  stats_p <- stats_df %>%
     filter(parametro == param_name, serie == serie_name)
   
   star_p <- star_df %>%
@@ -321,15 +335,17 @@ make_panel <- function(param_name,
       aes(x = x_plot, y = valor)
     ) +
     
+    # Línea horizontal = media de la serie
     geom_hline(
       data = mean_p,
       aes(yintercept = mean_val),
-      color = "gray50",
-      linewidth = 0.5,
+      color = panel_col,
+      linewidth = 0.45,
       linetype = "dashed",
       alpha = 0.85
     ) +
     
+    # Barras de error, no polígonos
     geom_errorbar(
       data = err_p,
       aes(
@@ -337,8 +353,8 @@ make_panel <- function(param_name,
         ymin = lower_ok,
         ymax = upper_ok
       ),
-      width = 0,
-      linewidth = 0.5,
+      width = 0.14,
+      linewidth = 0.35,
       color = panel_col,
       alpha = 0.85
     ) +
@@ -350,7 +366,7 @@ make_panel <- function(param_name,
         y = valor_ok,
         group = interaction(serie, segment_id)
       ),
-      linewidth = 0.25,
+      linewidth = 0.35,
       color = panel_col,
       lineend = "round"
     ) +
@@ -363,56 +379,15 @@ make_panel <- function(param_name,
       color = panel_col
     ) +
     
-    # letra del panel dentro del gráfico
-    annotate(
-      "text",
-      x = -Inf,
-      y = Inf,
-      label = tag_lab,
-      hjust = -0.10,
-      vjust = 1.15,
-      fontface = "bold",
-      size = 3.6,
-      color = "black"
-    ) +
-    
-    # título dentro del gráfico
-    annotate(
-      "text",
-      x = mean(c(x_min, x_max)),
-      y = Inf,
-      label = title_lab,
-      hjust = 0.5,
-      vjust = 1.15,
-      size = 4.0,
-      color = "black"
-    ) +
-    
-    # media y CV dentro del gráfico
-    geom_text(
-      data = stats_p,
-      aes(
-        x = Inf,
-        y = Inf,
-        label = stat_lab
-      ),
-      hjust = 1.05,
-      vjust = 1.45,
-      size = 3.0,
-      lineheight = 0.9,
-      color = "black"
-    ) +
-    
     geom_text(
       data = star_p,
       aes(x = x_plot, y = y_star, label = "*"),
-      size = 5,
+      size = 3.1,
       vjust = 0.5,
       color = "black"
     ) +
     
     scale_x_continuous(
-      limits = c(1996, 2024),
       breaks = seq(
         floor(x_min),
         ceiling(x_max),
@@ -423,58 +398,67 @@ make_panel <- function(param_name,
     
     scale_y_continuous(
       limits = c(lims$ymin_plot, lims$ymax_plot),
-      breaks = breaksy,
       expand = expansion(mult = c(0.01, 0.01))
     ) +
     
     labs(
       x = NULL,
-      y = y_lab
+      y = y_lab,
+      title = title_lab,
+      tag = tag_lab
     ) +
     
-    theme_q1
+    theme_q1 +
+    
+    theme(
+      axis.text.x = element_text(
+        angle = 90,
+        vjust = 0.5,
+        hjust = 1
+      )
+    )
   
   if (!show_y) {
     p <- p +
       theme(
         axis.title.y = element_blank(),
-        axis.text.y  = element_blank()
-        # no eliminar axis.ticks.y
+        axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank()
       )
   }
   
   if (!show_x) {
     p <- p +
       theme(
-        axis.text.x = element_blank()
-        # no eliminar axis.ticks.x
+        axis.text.x  = element_blank(),
+        axis.ticks.x = element_blank()
       )
   }
+  
   p
 }
 
 # paneles -----------------------------------------------------------------
+
 p_a <- make_panel(
   param_name = "L50",
   serie_name = lab_full,
-  title_lab = "1996–2024",
+  title_lab = expression(L[50]),
   tag_lab = "(A)",
   y_lab = expression(L[50]~"(cm)"),
   show_y = TRUE,
-  show_x = FALSE,
-  breaksy = seq(8, 20, 1),
+  show_x = TRUE,
   x_break_by = 5
 )
 
 p_b <- make_panel(
   param_name = "SR",
   serie_name = lab_full,
-  title_lab = "1996–2024",
+  title_lab = "SR",
   tag_lab = "(B)",
   y_lab = "SR (cm)",
   show_y = TRUE,
   show_x = TRUE,
-  breaksy = seq(0, 2, 0.25),
   x_break_by = 5
 )
 
@@ -483,10 +467,9 @@ p_c <- make_panel(
   serie_name = lab_i,
   title_lab = "I temporada",
   tag_lab = "(C)",
-  y_lab = NULL,
-  show_y = FALSE,
-  show_x = FALSE,
-  breaksy = seq(8, 20, 1),
+  y_lab = expression(L[50]~"(cm)"),
+  show_y = TRUE,
+  show_x = TRUE,
   x_break_by = 4
 )
 
@@ -497,8 +480,7 @@ p_d <- make_panel(
   tag_lab = "(D)",
   y_lab = NULL,
   show_y = FALSE,
-  show_x = FALSE,
-  breaksy = seq(8, 20, 1),
+  show_x = TRUE,
   x_break_by = 4
 )
 
@@ -507,10 +489,9 @@ p_e <- make_panel(
   serie_name = lab_i,
   title_lab = "I temporada",
   tag_lab = "(E)",
-  y_lab = NULL,
-  show_y = FALSE,
+  y_lab = "SR (cm)",
+  show_y = TRUE,
   show_x = TRUE,
-  breaksy = seq(0, 2, 0.25),
   x_break_by = 4
 )
 
@@ -522,33 +503,43 @@ p_f <- make_panel(
   y_lab = NULL,
   show_y = FALSE,
   show_x = TRUE,
-  breaksy = seq(0, 2, 0.25),
   x_break_by = 4
 )
 
+# Bloque izquierdo: L50
+block_l50 <- plot_grid(
+  p_a,
+  plot_grid(p_c, p_d, ncol = 2, align = "hv", axis = "tb"),
+  ncol = 1,
+  rel_heights = c(1, 1)
+)
+
+# Bloque derecho: SR
+block_sr <- plot_grid(
+  p_b,
+  plot_grid(p_e, p_f, ncol = 2, align = "hv", axis = "tb"),
+  ncol = 1,
+  rel_heights = c(1, 1)
+)
+
+# Figura final: L50 izquierda, SR derecha
 p_final <- plot_grid(
-  p_a, p_c, p_d,
-  p_b, p_e, p_f,
-  ncol = 3,
+  block_l50,
+  block_sr,
+  ncol = 2,
   align = "hv",
   axis = "tblr",
-  rel_widths = c(1, 1, 1),
-  rel_heights = c(1, 1),
-  greedy = TRUE
+  rel_widths = c(1, 1)
 )
 
 p_final
 
-# exportación -------------------------------------------------------------
-
 ggsave(
-  filename = file.path(cout, "Fig1_L50_SR_errorbars_layout_Q1.png"),
+  filename = file.path(cout_fig, "Evolución_parametros1.png"),
   plot = p_final,
-  width = 24,
-  height = 12,
-  units = "cm",
-  dpi = 300,
-  bg = "white",
-  limitsize = FALSE
+  width = 190,
+  height = 105,
+  units = "mm",
+  dpi = 600
 )
 

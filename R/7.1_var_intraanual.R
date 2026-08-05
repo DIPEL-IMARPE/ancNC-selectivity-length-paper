@@ -1,26 +1,25 @@
 #<><><><><><><><><><><><><><><><><><><><><><><><><><><><>#
 # Author: Andrea                                         #  
-# Description: Codigo para boxplot, normalidad y         #
-# evolución parametros (variación intraanual)            #
+# Description: Codigo para boxplot, normalidad y
+# evolución parametros (variación intraanual)
 #                                                        # 
 #                                                        #
 #<><><><><><><><><><><><><><><><><><><><><><><><><><><><>#
 rm(list = ls()); gc(reset = T)
 
-
 # dependencias ------------------------------------------------------------
-library(readxl) ; library(dplyr) ; library(cowplot)
-library(ggplot2) ; library(tidyr) ; library(car)
+library(readxl)   ; library(dplyr) ; library(cowplot)
+library(ggplot2)  ; library(tidyr) ; library(car)
 library(patchwork); library(tseries)
 
 # directory ---------------------------------------------------------------
-cin         <- "Articulo/cin/"
-cout        <- "Articulo/cout/"
-file_par    <- "R4_pars_selec_anc_temporada_logistic_CE.xlsx" 
+cin_int     <- "output/data/"
+cout_fig    <- "output/figures/"
+file_par    <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 
 # code --------------------------------------------------------------------
 
-datos <- read_excel(paste0(cin, file_par))
+datos <- read_excel(paste0(cin_int, file_par))
 datos <- datos[datos$fit_comment == "OK",]
 datos <- datos[datos$Year >= 1996,]
 
@@ -125,10 +124,10 @@ pares1 <- datos %>%
 
 # ── PRUEBA GLOBAL: usar SR estandarizado ──────────────────────────
 wilcox_pareado1 <- wilcox.test(pares1$est_SR_I, pares1$est_SR_II,
-                              paired = TRUE, exact = FALSE)
+                               paired = TRUE, exact = FALSE)
 print(wilcox_pareado1)
 median(pares1$est_SR_I - pares1$est_SR_II)
-       
+
 # ── PRUEBAS POR RÉGIMEN: usar L50 original ─────────────────────────
 resultados_SR <- lapply(1:3, function(r) {
   sub <- pares1[pares1$SR_regimen == r, ]
@@ -195,7 +194,7 @@ combined
 
 # guardar
 ggsave(
-  file.path(cout, "Variab_temp.png"),
+  file.path(cout_fig, "Boxplot_temporadas.png"),
   plot = combined,
   width = 17,
   height = 9,
@@ -204,78 +203,3 @@ ggsave(
 )
 
 
-# L50 ---------------------------------------------------------------------
-
-L50_2 <- ggplot(data = datos, aes(x = Temp, y = est_L50, fill = Temp)) + 
-  geom_boxplot(width = 0.3, alpha = 0.6, outlier.shape = NA) +  # sin outliers duplicados
-  geom_violin(trim = FALSE, alpha = 0.5, color = NA) +
-  geom_jitter(aes(color = Temp), width = 0.1, size = 1.5, alpha = 0.7) +  # puntos individuales
-  facet_wrap(~L50_regimen, nrow = 1,
-             labeller = labeller(L50_regimen = c(
-               "1" = "R1 (1996-I a 2001-II)",
-               "2" = "R2 (2002-I a 2016-II)",
-               "3" = "R3 (2017-I a 2024-II)"
-             ))) +
-  stat_summary(fun = mean, geom = "point", shape = 23,          # media como diamante
-               size = 1.5, fill = "gray28", color = "black") +
-  scale_fill_manual(values = c("I" = "firebrick", "II" = "steelblue")) +
-  scale_color_manual(values = c("I" = "firebrick", "II" = "steelblue")) +
-  #scale_x_discrete(labels = c("I" = "I\n Temporada", "II" = "II\n Temporada")) +
-  labs(x = NULL, y = "L50 (cm)", tag = "A)") +
-  theme_bw() +
-  theme(
-    panel.border = element_rect(color = "black", fill = NA),
-    panel.grid = element_blank(),
-    axis.text = element_text(color = "black", size = 9),
-    axis.text.x = element_blank(),
-    axis.title = element_text(face = "bold"),
-    plot.tag = element_text(size = 12, face = "bold"),
-    legend.position = "none",
-    plot.tag.position = c(0.01, 1))
-
-L50_2
-
-
-# SR ----------------------------------------------------------------------
-
-SR_2 <- ggplot(data = datos, aes(x = Temp, y = est_SR, fill = Temp)) + 
-  geom_boxplot(width = 0.3, alpha = 0.6, outlier.shape = NA) +
-  geom_violin(trim = FALSE, alpha = 0.5, color = NA) +
-  geom_jitter(aes(color = Temp), width = 0.1, size = 1.5, alpha = 0.7) +
-  facet_wrap(~SR_regimen, nrow = 1,
-             labeller = labeller(SR_regimen = c(
-               "1" = "R1 (1996-I a 2001-II)",
-               "2" = "R2 (2002-I a 2016-II)",
-               "3" = "R3 (2017-I a 2024-II)"
-             ))) +
-  stat_summary(fun = mean, geom = "point", shape = 23,
-               size = 1.5, fill = "gray28", color = "black") +
-  scale_fill_manual(values = c("I" = "firebrick", "II" = "steelblue")) +
-  scale_color_manual(values = c("I" = "firebrick", "II" = "steelblue")) +
-  #scale_x_discrete(labels = c("I" = "I\n Temporada", "II" = "II\n Temporada")) +
-  labs(x = NULL, y = "SR (cm)", tag = "B)") +
-  theme_bw() +
-  theme(
-    panel.border = element_rect(color = "black", fill = NA),
-    panel.grid = element_blank(),
-    axis.text = element_text(color = "black", size = 9),
-    axis.title = element_text(face = "bold"),
-    plot.tag = element_text(size = 12, face = "bold"),
-    legend.position = "none",
-    plot.tag.position = c(0.01, 1))
-
-SR_2
-
-combined <- L50_2 /  SR_2
-
-combined
-
-# guardar
-ggsave(
-  file.path(cout, "Variab_param_temp_reg.png"),
-  plot = combined,
-  width = 17,
-  height = 9,
-  units = "cm",
-  dpi = 300
-)
