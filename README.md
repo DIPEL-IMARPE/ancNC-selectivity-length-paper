@@ -1,1 +1,0 @@
-# ancNC-selectivity-length-paper
