@@ -45,8 +45,8 @@ sobrescribe con las frecuencias ya ponderadas)
 ### `2.1_survey_proyec_to_catch.R`
 
 Proyecta la abundancia por talla de un crucero hacia el mes de interés
-(método POPE, paquete `popeProjection`) cuando el crucero no cae justo
-en la fecha que se necesita comparar contra la captura.
+(paquete `popeProjection`) cuando el crucero no cae justo en la fecha
+que se necesita comparar contra la captura.
 
 - Para cada crucero en `tabla_proyecciones.csv`: extrae la captura por
   talla del mes objetivo (`CaL_calMonth_1964.25-2025.00.csv`) y la
