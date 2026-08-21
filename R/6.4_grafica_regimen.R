@@ -49,7 +49,7 @@ cp_counts_SR  <- contar_cp(bp_SR)
 seg_y_L50 <- min(fitted_L50$L50, na.rm = TRUE) * 0.97
 seg_y_SR  <- min(fitted_SR$SR,   na.rm = TRUE) * 0.85
 
-zonas_L50 <- data.frame(xmin = c(2001.75, 2016.75), xmax = c(2005.25, 2017.25), y = seg_y_L50)
+zonas_L50 <- data.frame(xmin = c(2001.75, 2016.75), xmax = c(2005.25, 2016.75), y = seg_y_L50)
 zonas_SR  <- data.frame(xmin = c(2001.75, 2016.75), xmax = c(2005.25, 2017.25), y = seg_y_SR)
 
 col_seg   <- "red"
