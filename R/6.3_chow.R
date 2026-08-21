@@ -21,7 +21,6 @@ file_break_SR  <- "resultados_changepoints_SR.xlsx"
 # Datos base ----------------------------------------------------------------
 datos <- read_excel(paste0(cin_int, file_par))
 datos <- datos[datos$fit_comment == "OK", ]
-datos <- datos[datos$Year >= 1996, ]
 datos$Year_graphic <- ifelse(datos$Temp == "I",
                              datos$Year + 0.25,
                              datos$Year + 0.75)
