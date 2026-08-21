@@ -49,8 +49,8 @@ cp_counts_SR  <- contar_cp(bp_SR)
 seg_y_L50 <- min(fitted_L50$L50, na.rm = TRUE) * 0.97
 seg_y_SR  <- min(fitted_SR$SR,   na.rm = TRUE) * 0.85
 
-zonas_L50 <- data.frame(xmin = c(2001.75, 2016.75), xmax = c(2006.25, 2022.75), y = seg_y_L50)
-zonas_SR  <- data.frame(xmin = c(1999.75, 2012.25), xmax = c(2008.25, 2023.25), y = seg_y_SR)
+zonas_L50 <- data.frame(xmin = c(2001.75, 2016.75), xmax = c(2005.25, 2017.25), y = seg_y_L50)
+zonas_SR  <- data.frame(xmin = c(2001.75, 2016.75), xmax = c(2005.25, 2017.25), y = seg_y_SR)
 
 col_seg   <- "red"
 col_vline <- "green4"
@@ -75,7 +75,7 @@ p_L50_ts <- ggplot(fitted_L50, aes(x = time, y = L50)) +
 
 # ---------- panel SR - serie temporal -----------------------------------
 p_SR_ts <- ggplot(fitted_SR, aes(x = time, y = SR)) +
-  geom_vline(data = cp_counts_SR, aes(xintercept = cp_year),
+  geom_vline(data = cp_counts_L50, aes(xintercept = cp_year),
              linetype = "dashed", color = col_vline, linewidth = 0.4, alpha = 0.7) +
   geom_line(color = "black", linewidth = 0.5) +
   geom_point(color = "black", size = 1.8) +
@@ -100,15 +100,16 @@ file_par <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 
 datos <- read_excel(paste0(cin_int, file_par))
 datos <- datos[datos$fit_comment == "OK", ]
-datos$Year_graphic <- ifelse(datos$Temp == "I", datos$Year + 0.25, datos$Year + 0.75)
-datos <- datos[datos$Year >= 1996, ]
+datos$Year_graphic <- ifelse(datos$Temp == "I", 
+                             datos$Year + 0.25, 
+                             datos$Year + 0.75)
 datos <- datos[datos$Temp_label != "2017-II", ]
 datos <- datos[datos$Temp_label != "2023-I", ]
 
 datos$L50_regimen <- ifelse(datos$Year >= 1996 & datos$Year <= 2001, 1,
                             ifelse(datos$Year >= 2002 & datos$Year <= 2016.75, 2, 3))
-datos$SR_regimen  <- ifelse(datos$Year >= 1996 & datos$Year <= 2003, 1,
-                            ifelse(datos$Year >= 2004 & datos$Year <= 2017.75, 2, 3))
+datos$SR_regimen  <- ifelse(datos$Year >= 1996 & datos$Year <= 2001, 1,
+                            ifelse(datos$Year >= 2002 & datos$Year <= 2016.75, 2, 3))
 
 datos$L50_regimen <- factor(datos$L50_regimen)
 datos$SR_regimen  <- factor(datos$SR_regimen)
