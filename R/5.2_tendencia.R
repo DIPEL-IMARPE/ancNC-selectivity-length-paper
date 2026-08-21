@@ -23,8 +23,10 @@ file_par <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 # datos -----------------------------------------------------------------
 
 df <- read_excel(paste0(cin_int, file_par))
-df <- df[df$Year >= 1996, ]
 df <- df[df$fit_comment == "OK",]
+df$Year_graphic <- ifelse(df$Temp == "I", 
+                             df$Year + 0.25, 
+                             df$Year + 0.75)
 
 # analisis series de tiempo -----------------------------------------------
 
@@ -95,31 +97,45 @@ res <- rbind(res_param1, res_param2)
 #----------------------------------------------------------
 
 # --- PARAM 1 (L50) ---
-p1 <- ggplot(res_param1[res_param1$lambda == 1,], aes(year, fit)) +
-  geom_line(color = "mediumpurple4", linewidth = 1) +
-  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "mediumpurple4", alpha = 0.3) +
-  facet_grid(lambda ~ .) +
+p1 <- ggplot() +
+  # serie de tiempo original (debajo)
+  geom_line(data = df, aes(x = Year_graphic, y = L50), 
+            color = "gray50", linewidth = 0.4, alpha = 0.6) +
+  geom_point(data = df, aes(x = Year_graphic, y = L50), 
+             color = "gray40", size = 1.5, alpha = 0.7) +
+  # tendencia (encima)
+  geom_ribbon(data = res_param1[res_param1$lambda == 1,],
+              aes(x = year, ymin = lo, ymax = hi),
+              fill = "mediumpurple4", alpha = 0.3) +
+  geom_line(data = res_param1[res_param1$lambda == 1,],
+            aes(x = year, y = fit),
+            color = "mediumpurple4", linewidth = 1) +
+  facet_grid(. ~ "1") +  # o quita el facet si ya no lo necesitas
   scale_x_continuous(breaks = seq(1995, 2025, by = 2), limits = c(1995, 2025)) +
   theme_bw() +
   theme(panel.grid = element_blank(),
         strip.background = element_blank(),
         strip.text = element_blank(),
-        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, 
-                                   size = 10)) +
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 10)) +
   labs(y = expression(L[50]), x = "Año")
 
 # --- PARAM 2 (SR) ---
-p2 <- ggplot(res_param2[res_param2$lambda == 1,], aes(year, fit)) +
-  geom_line(color = "green4", linewidth = 1) +
-  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "green4", alpha = 0.3) +
-  facet_grid(lambda ~ ., scales = "free_y") +
+p2 <- ggplot() +
+  geom_line(data = df, aes(x = Year_graphic, y = SR), 
+            color = "gray50", linewidth = 0.4, alpha = 0.6) +
+  geom_point(data = df, aes(x = Year_graphic, y = SR), 
+             color = "gray40", size = 1.5, alpha = 0.7) +
+  geom_ribbon(data = res_param2[res_param2$lambda == 1,],
+              aes(x = year, ymin = lo, ymax = hi),
+              fill = "green4", alpha = 0.3) +
+  geom_line(data = res_param2[res_param2$lambda == 1,],
+            aes(x = year, y = fit),
+            color = "green4", linewidth = 1) +
   scale_x_continuous(breaks = seq(1995, 2025, by = 2), limits = c(1995, 2025)) +
   theme_bw() +
   theme(panel.grid = element_blank(),
         strip.background = element_blank(),
-        strip.text = element_blank(),
-        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, 
-                                   size = 10)) +
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 10)) +
   labs(y = "SR", x = "Año")
 
 plot_grid(p1, p2, ncol = 2, align = "h")
