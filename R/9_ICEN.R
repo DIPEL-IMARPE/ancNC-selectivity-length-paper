@@ -25,7 +25,6 @@ lags        <- 1:6
 
 datos <- read_excel(paste0(cout_data, file_par))
 datos <- datos[datos$fit_comment == "OK",]
-datos <- datos[datos$Year >= 1996,]
 
 datos$Year_graphic <- ifelse(datos$Temp == "I", 
                              datos$Year + 0.25, 
@@ -35,8 +34,8 @@ datos$L50_regimen <-
   ifelse(datos$Year >= 1996 & datos$Year <= 2001, 1,
          ifelse(datos$Year >= 2002 & datos$Year <= 2016.75, 2, 3))
 datos$SR_regimen <- 
-  ifelse(datos$Year >= 1996 & datos$Year <= 2003, 1,
-         ifelse(datos$Year >= 2004 & datos$Year <= 2017.75, 2, 3))
+  ifelse(datos$Year >= 1996 & datos$Year <= 2001, 1,
+         ifelse(datos$Year >= 2002 & datos$Year <= 2016.75, 2, 3))
 
 datos$Temp <- as.factor(datos$Temp)
 
