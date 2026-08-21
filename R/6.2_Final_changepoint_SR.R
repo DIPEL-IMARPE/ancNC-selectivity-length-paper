@@ -27,7 +27,7 @@ cout_fig  <- "output/figures/"
 file_par  <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 
 grid    <- F
-iniTime <- 1985
+iniTime <- 1996
 finTime <- 2024.75
 
 # code --------------------------------------------------------------------
@@ -35,7 +35,6 @@ finTime <- 2024.75
 datos <- read_excel(paste0(cin_int, file_par))
 
 datos <- datos[datos$fit_comment == "OK",]
-datos <- datos[datos$Year >= 1996,]
 
 datos$Year <- ifelse(datos$Temp == "I", 
                      datos$Year + 0.25, 
