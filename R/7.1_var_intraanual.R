@@ -21,7 +21,6 @@ file_par    <- "R4_pars_selec_anc_temporada_logistic.xlsx"
 
 datos <- read_excel(paste0(cin_int, file_par))
 datos <- datos[datos$fit_comment == "OK",]
-datos <- datos[datos$Year >= 1996,]
 
 datos <- datos[datos$Temp_label != "2017-II",]
 datos <- datos[datos$Temp_label != "2023-I",]
@@ -34,8 +33,8 @@ datos$L50_regimen <-
   ifelse(datos$Year >= 1996 & datos$Year <= 2001, 1,
          ifelse(datos$Year >= 2002 & datos$Year <= 2016.75, 2, 3))
 datos$SR_regimen <- 
-  ifelse(datos$Year >= 1996 & datos$Year <= 2003, 1,
-         ifelse(datos$Year >= 2004 & datos$Year <= 2017.75, 2, 3))
+  ifelse(datos$Year >= 1996 & datos$Year <= 2001, 1,
+         ifelse(datos$Year >= 2002 & datos$Year <= 2016.75, 2, 3))
 
 datos$Temp <- as.factor(datos$Temp)
 
@@ -88,7 +87,7 @@ print(levene_test)
 # L50 ----------------------------------------------------------
 
 pares <- datos %>%
-  select(Year, Temp, L50, est_L50, L50_regimen) %>%
+  dplyr::select(Year, Temp, L50, est_L50, L50_regimen) %>%
   pivot_wider(
     names_from = Temp,
     values_from = c(L50, est_L50)  # ambas columnas a la vez
@@ -115,7 +114,7 @@ resultados_L50$regimen_3
 # SR --------------------------------------------------------
 
 pares1 <- datos %>%
-  select(Year, Temp, SR, est_SR, SR_regimen) %>%
+  dplyr::select(Year, Temp, SR, est_SR, SR_regimen) %>%
   pivot_wider(
     names_from = Temp,
     values_from = c(SR, est_SR)  # ambas columnas a la vez
