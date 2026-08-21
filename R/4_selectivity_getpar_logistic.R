@@ -11,7 +11,7 @@ library(readxl)  ;  library(writexl)  ; library(ggplot2)  ; library(reshape2)
 library(stringr) ; library(lubridate) ; library(DEoptim)  ; library(dplyr)
 library(numDeriv); library(ggplot2)   ; library(tidyr)    ; library(dplyr)
 library(viridis) ; library(cowplot)   ; library(patchwork); library(nloptr)
-library(tibble)
+library(tibble)  ; library(forcats)   ; library(scales)   
 
 source("R/functions.R")
 # Directory -------------------------------------------------------------------------
@@ -40,6 +40,7 @@ DataLong        <- read_excel(file.path(cin_int, file_sel))
 DataLong$Survey <- as.character(DataLong$Survey)
 DataLong$Year   <- as.numeric(DataLong$Year)
 DataLong$Month  <- as.numeric(DataLong$Month)
+DataLong        <- DataLong[DataLong$Year >= 1996,]
 
 make_effective_counts <- function(x, Neff = 1000L) {
   p <- x / sum(x, na.rm = TRUE)
@@ -438,23 +439,8 @@ make_review_level <- function(fit_comment) {
 
 # selectividad por crucero  ------
 out  <- NULL
-survey <- unique(DataLong$Survey)
 
-# Filtrar temporadas: estimar solo desde 1996 en adelante
-survey_year_lookup <- DataLong |>
-  dplyr::group_by(Survey) |>
-  dplyr::summarise(
-    Year = dplyr::first(Year),
-    .groups = "drop"
-  )
-
-survey <- survey[
-  survey %in% survey_year_lookup$Survey[
-    survey_year_lookup$Year >= 1996
-  ]
-]
-
-# Crear índices DESPUÉS de filtrar
+survey     <- unique(DataLong$Survey)
 vec_survey <- seq_along(survey)
 
 # Correcciones
@@ -625,217 +611,209 @@ filename <- paste("R4_pars_selec_anc", ifelse(global, "global", "temporada"),
 write_xlsx(out, file.path(cout_data, paste0(filename, ".xlsx")))
 
 
-# # plot_final --------------------------------------------------------------
-# 
-# logistic_select <- function(Size, L50, SR) {
-#   1 / (1 + exp((L50 * log(3) / SR) - (Size * log(3) / SR)))}
-# 
-# # -------------------------------------------------------------------------
-# cin_int  <- "output/data/"
-# cout_fig <- "output/figures/"
-# 
-# #ver cual usar, con pares inicial modificado o no abajo
-# file_par <- "R4_pars_selec_anc_temporada_logistic.xlsx"
-# 
-# selectividad_params <- read_excel(file.path(cin_int, file_par))
-# 
-# selectividad_curves <- selectividad_params %>%
-#   rowwise() %>%
-#   do({
-#     Size_range <- seq(2, 20, by = 0.5)
-#     data.frame(
-#       Survey = .$Survey,
-#       Temp_label = .$Temp_label,
-#       Size = Size_range,
-#       L50 = .$L50,
-#       SR = .$SR,
-#       Selectividad = logistic_select(Size_range, .$L50, .$SR)
-#     )
-#   })
-# 
-# 
-# DataLong2 <- merge(
-#   DataLong,
-#   selectividad_curves,
-#   by = c("Temp_label", "Size"),
-#   all = TRUE
-# )
-# DataLong2$CatchAbundance2 <- DataLong2$Selectividad * DataLong2$SurveyAbundance
-# 
-# DataLong2 <- DataLong2 %>%
-#   group_by(Temp_label) %>%
-#   mutate(
-#     CatchTeo_rel = CatchAbundance2 * 100 / sum(CatchAbundance2, na.rm = TRUE),
-#     CatchObs_rel = CatchAbundance * 100 / sum(CatchAbundance, na.rm = TRUE)
-#   ) %>%
-#   ungroup()
-# 
-# 
-# temp <- ggplot(DataLong2, aes(x = Size)) +
-#   geom_area(aes(y = CatchObs_rel, fill = Temp), alpha = 0.4) +
-#   geom_line(aes(y = CatchObs_rel, color = Temp), lwd = 1) +
-#   geom_smooth(
-#     aes(y = CatchTeo_rel, color = "Pesca", fill = "Pesca"),
-#     lwd = 0.8,
-#     se = FALSE,
-#     method = "loess",
-#     span = 0.2,
-#     alpha = 0.5
-#   ) +
-#   geom_text(
-#     aes(x = 6, y = 0, label = paste("L50:", round(L50, 2))),
-#     vjust = -0.5,
-#     size = 2,
-#     color = "gray20"
-#   ) +
-#   geom_text(
-#     aes(x = 6, y = 7.5, label = paste("SR:", round(SR, 2))),
-#     vjust = -0.5,
-#     size = 2,
-#     color = "gray20"
-#   ) +
-#   geom_vline(xintercept = 12, color = "gray10", linetype = 3, lwd = 0.4) +
-#   facet_wrap(~Temp_label, scales = "free_y", ncol = 8) +
-#   labs(x = "Longitud total (cm)", y = "Frecuencia relativa (%)") +
-#   scale_fill_manual(
-#     values = c("I" = "firebrick", "II" = "steelblue", "Pesca" = NA),
-#     breaks = c("I", "II", "Pesca"),
-#     labels = c("Captura observada \n- Verano", "Captura observada \n- Invierno", "Captura teórica"),
-#     name = NULL
-#   ) +
-#   scale_color_manual(
-#     values = c("I" = "firebrick", "II" = "steelblue", "Pesca" = "gray20"),
-#     breaks = c("I", "II", "Pesca"),
-#     labels = c("Captura observada \n- Verano", "Captura observada \n- Invierno",
-#                "Captura teórica"),
-#     name = NULL,
-#     guide = guide_legend(
-#       override.aes = list(
-#         # Para I y II: línea y área (fill)
-#         linetype = c(1, 1, 1),       # Todas líneas sólidas
-#         fill = c("firebrick", "steelblue", NA),  # Fill solo para cruceros
-#         alpha = c(0.4, 0.4, 0.5),    # Transparencias apropiadas
-#         color = c("firebrick", "steelblue", "gray20")  # Colores
-#       ))
-#   ) +
-#   scale_x_continuous(expand = expansion(mult = c(0, 0.01)), limits = c(2, NA)) +
-#   theme_bw() +
-#   theme(
-#     panel.grid.major = element_blank(),
-#     panel.grid.minor = element_blank(),
-#     strip.text = element_text(size = 8.3),
-#     axis.text = element_text(size = 8)
-#   )
-# 
-# temp
-# 
-# #cambiar nombre de grafica segun archivo analizado
-# ggsave(
-#   file.path(cout_fig, "Selectivity_par_final.png"),
-#   plot = temp,
-#   width = 30,
-#   height = 10 * 1.8,
-#   bg = "white",
-#   units = "cm",
-#   dpi = 300
-# )
-# 
-# 
-# # -------------------------------------------------------------------------
-# 
-# library(dplyr)
-# library(ggplot2)
-# library(tidyr)
-# library(forcats)
-# library(scales)
-# library(cowplot)
-# 
-# out <- read_xlsx("cout/")
-# 
-# dat0 <- out 
-# dat0 <- dat0[dat0$review_level != "critical", ]
-# 
-# dat <- dat0 |>
-#   arrange(Year, Month) |>
-#   mutate(
-#     survey_f = factor(Survey, levels = Survey),
-#     time_id  = seq_len(n()),
-#     year = as.numeric(Year),
-#     semester = ifelse(Month %in% 1:6, 0.25, 0.75),
-#     time2  = year + semester, 
-#     ci_width_l50 = L50_Upper - L50_Lower,
-#     ci_width_sr  = SR_Upper  - SR_Lower,
-#     review_level = factor(review_level, levels = c("ok", "review", "critical")),
-#     ci_method    = factor(ci_method, levels = c("wald", "profile"))
-#   )
-# 
-# dat2 <- data.frame(time2 = seq(1987.25, 2024.75, 0.5))
-# 
-# p_l50 <- ggplot(dat, aes(x = time2, y = L50)) +
-#   geom_errorbar(
-#     aes(ymin = L50_Lower, ymax = L50_Upper, color = review_level),
-#     width = 0
-#   ) +
-#   geom_line() +
-#   labs(
-#     x = "Crucero / temporada",
-#     y = "L50"
-#   ) +
-#   theme_bw() +
-#   theme(
-#     legend.position = "none",
-#     axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
-#     # panel.grid.minor = element_blank()
-#   )
-# 
-# p_l50
-# 
-# p_sr <- ggplot(dat, aes(x = time_id, y = SR)) +
-#   geom_errorbar(
-#     aes(ymin = SR_Lower, ymax = SR_Upper, color = review_level),
-#     width = 0
-#   ) +
-#   geom_point(
-#     aes(color = review_level, shape = ci_method),
-#     size = 2.5
-#   ) +
-#   # geom_line(color = "grey60", linewidth = 0.4) +
-#   scale_x_continuous(
-#     breaks = dat$time_id,
-#     labels = dat$Temp_label
-#   ) +
-#   labs(
-#     x = "Crucero / temporada",
-#     y = "SR"
-#   ) +
-#   theme_cowplot() +
-#   theme(
-#     legend.position = "none",
-#     axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
-#     panel.grid.minor = element_blank()
-#   )
-# 
-# 
-# p_sr
-# plot_grid(p_l50, p_sr, ncol = 1, align = "v", labels = c("A", "B"))
-# 
-# p_diag <- ggplot(dat, aes(x = R2, y = pseudoR2, color = review_level)) +
-#   geom_hline(yintercept = 0, linetype = 2, color = "grey50") +
-#   geom_vline(xintercept = 0, linetype = 2, color = "grey50") +
-#   geom_point(size = 2.8) +
-#   geom_text(
-#     aes(label = ifelse(review_level == "critical", Survey, "")),
-#     nudge_y = 0.05,
-#     size = 3,
-#     check_overlap = TRUE
-#   ) +
-#   labs(
-#     x = "R2",
-#     y = "pseudoR2",
-#     color = "Revisión",
-#     title = "Diagnóstico de ajuste por crucero"
-#   ) +
-#   theme_bw()
-# 
-# p_diag
+# plot_final --------------------------------------------------------------
+
+logistic_select <- function(Size, L50, SR) {
+  1 / (1 + exp((L50 * log(3) / SR) - (Size * log(3) / SR)))}
+
+# -------------------------------------------------------------------------
+cin_int  <- "output/data/"
+cout_fig <- "output/figures/"
+
+file_par <- "R4_pars_selec_anc_temporada_logistic.xlsx"
+
+selectividad_params <- read_excel(file.path(cin_int, file_par))
+
+selectividad_curves <- selectividad_params %>%
+  rowwise() %>%
+  do({
+    Size_range <- seq(2, 20, by = 0.5)
+    data.frame(
+      Survey = .$Survey,
+      Temp_label = .$Temp_label,
+      Size = Size_range,
+      L50 = .$L50,
+      SR = .$SR,
+      Selectividad = logistic_select(Size_range, .$L50, .$SR)
+    )
+  })
+
+
+DataLong2 <- merge(
+  DataLong,
+  selectividad_curves,
+  by = c("Temp_label", "Size"),
+  all = TRUE
+)
+DataLong2$CatchAbundance2 <- DataLong2$Selectividad * DataLong2$SurveyAbundance
+
+DataLong2 <- DataLong2 %>%
+  group_by(Temp_label) %>%
+  mutate(
+    CatchTeo_rel = CatchAbundance2 * 100 / sum(CatchAbundance2, na.rm = TRUE),
+    CatchObs_rel = CatchAbundance * 100 / sum(CatchAbundance, na.rm = TRUE)
+  ) %>%
+  ungroup()
+
+
+temp <- ggplot(DataLong2, aes(x = Size)) +
+  geom_area(aes(y = CatchObs_rel, fill = Temp), alpha = 0.4) +
+  geom_line(aes(y = CatchObs_rel, color = Temp), lwd = 1) +
+  geom_smooth(
+    aes(y = CatchTeo_rel, color = "Pesca", fill = "Pesca"),
+    lwd = 0.8,
+    se = FALSE,
+    method = "loess",
+    span = 0.2,
+    alpha = 0.5
+  ) +
+  geom_text(
+    aes(x = 6, y = 0, label = paste("L50:", round(L50, 2))),
+    vjust = -0.5,
+    size = 2,
+    color = "gray20"
+  ) +
+  geom_text(
+    aes(x = 6, y = 7.5, label = paste("SR:", round(SR, 2))),
+    vjust = -0.5,
+    size = 2,
+    color = "gray20"
+  ) +
+  geom_vline(xintercept = 12, color = "gray10", linetype = 3, lwd = 0.4) +
+  facet_wrap(~Temp_label, scales = "free_y", ncol = 8) +
+  labs(x = "Longitud total (cm)", y = "Frecuencia relativa (%)") +
+  scale_fill_manual(
+    values = c("I" = "firebrick", "II" = "steelblue", "Pesca" = NA),
+    breaks = c("I", "II", "Pesca"),
+    labels = c("Captura observada \n- Verano", "Captura observada \n- Invierno", "Captura teórica"),
+    name = NULL
+  ) +
+  scale_color_manual(
+    values = c("I" = "firebrick", "II" = "steelblue", "Pesca" = "gray20"),
+    breaks = c("I", "II", "Pesca"),
+    labels = c("Captura observada \n- Verano", "Captura observada \n- Invierno",
+               "Captura teórica"),
+    name = NULL,
+    guide = guide_legend(
+      override.aes = list(
+        # Para I y II: línea y área (fill)
+        linetype = c(1, 1, 1),       # Todas líneas sólidas
+        fill = c("firebrick", "steelblue", NA),  # Fill solo para cruceros
+        alpha = c(0.4, 0.4, 0.5),    # Transparencias apropiadas
+        color = c("firebrick", "steelblue", "gray20")  # Colores
+      ))
+  ) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.01)), limits = c(2, NA)) +
+  theme_bw() +
+  theme(
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    strip.text = element_text(size = 8.3),
+    axis.text = element_text(size = 8)
+  )
+
+temp
+
+#cambiar nombre de grafica segun archivo analizado
+ggsave(
+  file.path(cout_fig, "Selectivity_par_final.png"),
+  plot = temp,
+  width = 30,
+  height = 10 * 1.8,
+  bg = "white",
+  units = "cm",
+  dpi = 300
+)
+
+
+# -------------------------------------------------------------------------
+
+out <- read_xlsx(paste0(cin_int, "R4_pars_selec_anc_temporada_logistic.xlsx"))
+
+dat0 <- out
+dat0 <- dat0[dat0$review_level != "critical", ]
+
+dat <- dat0 |>
+  arrange(Year, Month) |>
+  mutate(
+    survey_f = factor(Survey, levels = Survey),
+    time_id  = seq_len(n()),
+    year = as.numeric(Year),
+    semester = ifelse(Month %in% 1:6, 0.25, 0.75),
+    time2  = year + semester,
+    ci_width_l50 = L50_Upper - L50_Lower,
+    ci_width_sr  = SR_Upper  - SR_Lower,
+    review_level = factor(review_level, levels = c("ok", "review", "critical")),
+    ci_method    = factor(ci_method, levels = c("wald", "profile"))
+  )
+
+dat2 <- data.frame(time2 = seq(1987.25, 2024.75, 0.5))
+
+p_l50 <- ggplot(dat, aes(x = time2, y = L50)) +
+  geom_errorbar(
+    aes(ymin = L50_Lower, ymax = L50_Upper, color = review_level),
+    width = 0
+  ) +
+  geom_line() +
+  labs(
+    x = "Crucero / temporada",
+    y = "L50"
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    # panel.grid.minor = element_blank()
+  )
+
+p_l50
+
+p_sr <- ggplot(dat, aes(x = time_id, y = SR)) +
+  geom_errorbar(
+    aes(ymin = SR_Lower, ymax = SR_Upper, color = review_level),
+    width = 0
+  ) +
+  geom_point(
+    aes(color = review_level, shape = ci_method),
+    size = 2.5
+  ) +
+  # geom_line(color = "grey60", linewidth = 0.4) +
+  scale_x_continuous(
+    breaks = dat$time_id,
+    labels = dat$Temp_label
+  ) +
+  labs(
+    x = "Crucero / temporada",
+    y = "SR"
+  ) +
+  theme_cowplot() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1),
+    panel.grid.minor = element_blank()
+  )
+
+
+p_sr
+plot_grid(p_l50, p_sr, ncol = 1, align = "v", labels = c("A", "B"))
+
+p_diag <- ggplot(dat, aes(x = R2, y = pseudoR2, color = review_level)) +
+  geom_hline(yintercept = 0, linetype = 2, color = "grey50") +
+  geom_vline(xintercept = 0, linetype = 2, color = "grey50") +
+  geom_point(size = 2.8) +
+  geom_text(
+    aes(label = ifelse(review_level == "critical", Survey, "")),
+    nudge_y = 0.05,
+    size = 3,
+    check_overlap = TRUE
+  ) +
+  labs(
+    x = "R2",
+    y = "pseudoR2",
+    color = "Revisión",
+    title = "Diagnóstico de ajuste por crucero"
+  ) +
+  theme_bw()
+
+p_diag
 
