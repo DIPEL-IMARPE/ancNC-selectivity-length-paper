@@ -41,7 +41,7 @@ datos <- datos %>%
 
 # rango de años y etiquetas de series -------------------------------------
 
-year_start_full   <- 1985
+year_start_full   <- 1996
 year_start_season <- 1996
 year_end          <- max(datos$Year, na.rm = TRUE)
 
