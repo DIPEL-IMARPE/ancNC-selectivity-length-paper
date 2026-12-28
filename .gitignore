@@ -8,7 +8,7 @@
 *.RDS
 *.RData
 *.rda
-.Rproj
+*.Rproj
 .Rhistory
 .RData
 .Ruserdata

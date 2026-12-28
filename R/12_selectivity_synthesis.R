@@ -680,8 +680,8 @@ print(fig6)
 ggsave(
   filename = file.path(cout_fig, "12_Figure6_selectivity_synthesis.png"),
   plot = fig6,
-  width = 11,
-  height = 8,
+  width = 11*0.9,
+  height = 8*0.9,
   units = "in",
   dpi = 600,
   bg = "white"

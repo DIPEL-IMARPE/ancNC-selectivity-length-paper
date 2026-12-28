@@ -538,14 +538,7 @@ Fig_S5_full
 }
 neff_current <- read_excel(file.path(OUT, "07_S4_Neff_sensitivity.xlsx"), sheet = "season_level")
 Fig_S5 <- make_s5(neff_current, "13_S5_Neff_sensitivity")
-if (SAVE_HISTORICAL) {
-  f <- file.path(ARCHIVE, "Fig_S4_Neff_sensitivity_season_level.csv")
-  if (file.exists(f)) {
-    neff_historical <- read_csv_checked(f, c("Neff", "Temp_label", "L50_CI_width",
-      "SR_CI_width", "convergence", "boundary_rate"))
-    Fig_S5_historical <- make_s5(neff_historical, "13_S5_Neff_sensitivity_historical")
-  } else message("S5 historical sensitivity not found: ", f)
-}
+
 print(Fig_S2_selectivity_curves_decades)
 print(Fig_S3)
 print(Fig_S5)

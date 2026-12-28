@@ -10,18 +10,7 @@ This study examines the temporal dynamics of population-level size selectivity i
 
 Season-specific logistic selectivity curves are estimated by comparing acoustic survey length compositions with fishery length compositions at the onset of fishing seasons. The workflow addresses long-term trends, structural changes, seasonal differences, temporal correspondence with management interventions, and complementary spatial and demographic patterns.
 
-## Repository structure
-
-```text
-R/               Analysis scripts and auxiliary functions
-figures/         Final manuscript figures (PNG, when added)
-input/           Restricted input data (not distributed)
-output/          Locally generated results and diagnostics (not distributed)
-```
-
-Open the included RStudio project or set the working directory to the repository root before running the scripts.
-
-## Analysis workflow
+## Workflow
 
 | Step | Script | Purpose | Manuscript figures |
 | --- | --- | --- | --- |
@@ -43,7 +32,7 @@ Shared analytical functions are defined in [functions.R](R/functions.R).
 
 ## Requirements
 
-The analysis is implemented in R. The required packages are checked by script 01. The survey projection step also requires the `popeProjection` package. Access to restricted dependencies, where applicable, must be arranged through authorized institutional channels.
+The required packages are checked by script 01. The survey projection step also requires the `popeProjection` package. Access to restricted dependencies, where applicable, must be arranged through authorized institutional channels.
 
 ### Input data
 
@@ -60,31 +49,9 @@ The following standardized files are required in the local `input/` directory:
 
 The historical reference estimates used for manuscript reproduction are required locally at `output/07_selectivity_estimates.xlsx`. The supplementary analyses may also use files in `output/archive/` when available.
 
-### Running the analysis
-
-After obtaining authorized inputs and installing dependencies, run the numbered scripts in sequence from the repository root. For example, in a terminal:
-
-```bash
-Rscript R/01_validate_inputs.R
-Rscript R/02_project_survey.R
-Rscript R/03_join_surveys.R
-Rscript R/04_prepare_compositions.R
-Rscript R/05_initial_parameters.R
-Rscript R/06_linkage_figure.R
-Rscript R/07_estimate_selectivity.R
-Rscript R/08_temporal_trends.R
-Rscript R/09_structural_changes.R
-Rscript R/10_seasonal_variability.R
-Rscript R/11_management.R
-Rscript R/12_selectivity_synthesis.R
-Rscript R/13_supplementary_selectivity_figures.R
-```
-
-The estimation and sensitivity steps can be computationally intensive. The numbered scripts are the authoritative execution order; the `999_ancNC-selectivity-length-paper.R` file is not currently an integrated workflow runner.
-
 ## Reproducibility and data availability
 
-The repository provides the analytical code. Original research data, derived tabular outputs, bootstrap objects and historical reference files are not publicly distributed here. Access to those materials is subject to institutional authorization and applicable data-use conditions.
+The repository provides the code. Original research data, derived tabular outputs, bootstrap objects and historical reference files are not publicly distributed here. Access to those materials is subject to institutional authorization and applicable data-use conditions.
 
 The workflow distinguishes fresh parameter estimates from historical reference estimates used for the manuscript. For exact numerical reproduction, both the appropriate reference files and the original analysis settings and output versions are needed. Running the scripts with updated inputs or settings may yield different estimates, bootstrap intervals and diagnostics.
 
