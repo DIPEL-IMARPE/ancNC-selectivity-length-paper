@@ -2,7 +2,7 @@
 
 **Andrea Gonzales · Elmer Quispe-Salazar**
 
-Analysis code associated with a manuscript prepared for the *Boletín del Instituto del Mar del Perú*.
+Code associated with a manuscript prepared for the *Boletín del Instituto del Mar del Perú*.
 
 ## Overview
 
