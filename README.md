@@ -25,11 +25,11 @@ Open the included RStudio project or set the working directory to the repository
 
 | Step | Script | Purpose | Manuscript figures |
 | --- | --- | --- | --- |
-| 01 | [01_validate_inputs.R](R/01_validate_inputs.R) | Validate files, data structure and R dependencies | — |
-| 02 | [02_project_survey.R](R/02_project_survey.R) | Project survey abundance-at-length to the onset of fishing | — |
-| 03 | [03_join_surveys.R](R/03_join_surveys.R) | Combine observed and projected survey compositions | — |
-| 04 | [04_prepare_compositions.R](R/04_prepare_compositions.R) | Prepare paired survey and fishery length compositions | — |
-| 05 | [05_initial_parameters.R](R/05_initial_parameters.R) | Prepare initial values and search bounds | — |
+| 01 | [01_validate_inputs.R](R/01_validate_inputs.R) | Validate files, data structure and R dependencies | - |
+| 02 | [02_project_survey.R](R/02_project_survey.R) | Project survey abundance-at-length to the onset of fishing | - |
+| 03 | [03_join_surveys.R](R/03_join_surveys.R) | Combine observed and projected survey compositions | - |
+| 04 | [04_prepare_compositions.R](R/04_prepare_compositions.R) | Prepare paired survey and fishery length compositions | - |
+| 05 | [05_initial_parameters.R](R/05_initial_parameters.R) | Prepare initial values and search bounds | - |
 | 06 | [06_linkage_figure.R](R/06_linkage_figure.R) | Summarize survey–fishing season matches | Figure 1 |
 | 07 | [07_estimate_selectivity.R](R/07_estimate_selectivity.R) | Estimate selectivity, uncertainty and goodness of fit | Figures S1 and S4 |
 | 08 | [08_temporal_trends.R](R/08_temporal_trends.R) | Estimate long-term trends using seasonal trend methods | Figure 2 |
