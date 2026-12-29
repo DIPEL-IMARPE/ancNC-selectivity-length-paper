@@ -612,7 +612,7 @@ write.csv(results,file.path(cout_data, "07_selectivity_estimates_v0.csv"),
 write.csv(results_v1, file.path(cout_data, "07_selectivity_estimates_v1.csv"),
           row.names = FALSE)
 
-results <- results_v1
+results <- results_v0
 
 # 7. TABLES ------------------------------------------------------------------
 # Supplementary Table S2: search bounds and numerical specifications -----------
