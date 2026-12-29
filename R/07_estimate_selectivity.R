@@ -597,9 +597,14 @@ png(filename = file.path(cout_fig, "07_selectivity_comparison.png"),
     bg = "white")
 plot_comparison(tmp); dev.off()
 
-# Replace historical parameter estimates ----------------------------------
+# Historical comparison only --------------------------------------------
+# v0 contains the estimates and diagnostics from the same fitted model.
+# v1 retains historical point estimates for comparison; its diagnostic
+# columns are inherited from v0 and must not be interpreted as v1 fit diagnostics.
 
-results_v1 <- results %>%
+results_v0 <- results
+
+results_v1 <- results_v0 %>%
   rows_update(
     res0 %>%
       filter(Temp_label != "1998-II") %>%
@@ -607,11 +612,12 @@ results_v1 <- results %>%
     by = "Temp_label",
     unmatched = "ignore"
   )
-write.csv(results,file.path(cout_data, "07_selectivity_estimates_v0.csv"),
+write.csv(results_v0, file.path(cout_data, "07_selectivity_estimates_v0.csv"),
           row.names = FALSE)
 write.csv(results_v1, file.path(cout_data, "07_selectivity_estimates_v1.csv"),
           row.names = FALSE)
 
+# Use one fitted model for the main tables, figures and downstream analyses.
 results <- results_v0
 
 # 7. TABLES ------------------------------------------------------------------
@@ -1357,12 +1363,12 @@ if (!is.null(neff_sensitivity) && nrow(neff_sensitivity) > 0) {
 
 # 12. SELECTIVITY CURVES — QC ---------------------------------------------
 
-# Reconstruct logistic curves using final v1 parameters
+# Reconstruct logistic curves using historical v1 parameters (comparison only)
 
 selectivity_curves_v1 <- selectivity_curves %>%
   select(-Selectivity) %>%
   inner_join(
-    results %>%
+    results_v1 %>%
       select(
         Survey, Date, L50, SR, accepted
       ),
@@ -1385,7 +1391,13 @@ write.csv(
   row.names = FALSE
 )
 
-curve_plot_dat <- selectivity_curves_v1 %>%
+curve_plot_dat <- selectivity_curves %>%
+  inner_join(
+    results_v0 %>% select(Survey, Date, L50, SR, accepted),
+    by = "Survey"
+  ) %>%
+  filter(accepted) %>%
+  arrange(Date, Size) %>%
   mutate(
     Facet = paste0(
       Temp_label,
@@ -1456,17 +1468,18 @@ saveRDS(
   list(
     results = results,
     compositions = compositions,
-    selectivity_curves = selectivity_curves_v1,
+    selectivity_curves = selectivity_curves,
     selectivity_curves_v0 = selectivity_curves,
+    selectivity_curves_v1 = selectivity_curves_v1,
     optimization_trace = optimization_trace,
     neff_sensitivity = neff_sensitivity,
     
     provenance = list(
-      parameters = "v1",
+      parameters = "v0",
       confidence_intervals = "v0",
       diagnostics = "v0",
       compositions = "v0",
-      selectivity_curves = "v1",
+      selectivity_curves = "v0",
       optimization_trace = "v0",
       neff_sensitivity = "v0"
     ),
