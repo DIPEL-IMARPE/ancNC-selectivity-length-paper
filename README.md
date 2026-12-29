@@ -53,7 +53,9 @@ The historical reference estimates used for manuscript reproduction are required
 
 The repository provides the code. Original research data, derived tabular outputs, bootstrap objects and historical reference files are not publicly distributed here. Access to those materials is subject to institutional authorization and applicable data-use conditions.
 
-The workflow distinguishes fresh parameter estimates from historical reference estimates used for the manuscript. For exact numerical reproduction, both the appropriate reference files and the original analysis settings and output versions are needed. Running the scripts with updated inputs or settings may yield different estimates, bootstrap intervals and diagnostics.
+The workflow distinguishes fresh parameter estimates (`v0`) from historical reference estimates (`v1`). Script 07 uses `v0` for the main analytical outputs, including point estimates, confidence intervals, fit diagnostics and selectivity curves; `v1` is retained for comparison with historical point estimates. Diagnostic fields carried into `v1` belong to the `v0` fit and are not diagnostics of the historical point estimates.
+
+The submitted manuscript and distributed figures reflect the historical analysis outputs. The updated `v0` workflow has not been rerun or numerically reconciled with those outputs. Exact reproduction of the submitted values requires the original reference files, analysis settings and output versions. Running the updated code may yield different estimates, bootstrap intervals, diagnostics and downstream results.
 
 Generated tables and diagnostic outputs are saved locally under `output/`. Final manuscript figures are intended for distribution as PNG files separately from the underlying data.
 
